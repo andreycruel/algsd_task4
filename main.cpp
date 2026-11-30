@@ -1,7 +1,26 @@
+#include <chrono>
 #include <iostream>
+#include <limits>
+#include <random>
+#include <string>
 #include <vector>
 
 using namespace std;
+
+int readInt(const string& message, int minimum, int maximum) {
+    int value;
+
+    while (true) {
+        cout << message;
+        if (cin >> value && value >= minimum && value <= maximum) {
+            return value;
+        }
+
+        cout << "Incorrect input. try again.\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+}
 
 void heapify(vector<int>& array, int heapSize, int rootIndex) {
     int current = rootIndex;
@@ -39,6 +58,26 @@ void heapSort(vector<int>& array) {
     }
 }
 
+bool isSorted(const vector<int>& array) {
+    for (int i = 1; i < static_cast<int>(array.size()); ++i) {
+        if (array[i - 1] > array[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+vector<int> createRandomArray(int size, int minimum, int maximum,
+                              mt19937& generator) {
+    uniform_int_distribution<int> distribution(minimum, maximum);
+    vector<int> array(size);
+
+    for (int& value : array) {
+        value = distribution(generator);
+    }
+    return array;
+}
+
 void printArray(const vector<int>& array) {
     for (int value : array) {
         cout << value << ' ';
@@ -47,23 +86,38 @@ void printArray(const vector<int>& array) {
 }
 
 int main() {
-    int size;
-    cout << "Number of elements: ";
-    cin >> size;
+    mt19937 generator(random_device{}());
+    int choice = readInt("1 - input array, 2 - create random: ", 1, 2);
+    int size = readInt("input size of array (1 to 1000000): ",
+                       1, 1000000);
+    vector<int> array;
 
-    vector<int> array(size);
-    cout << "Elements of array:\n";
-    for (int i = 0; i < size; ++i) {
-        cin >> array[i];
+    if (choice == 1) {
+        array.resize(size);
+        cout << "Input array:\n";
+        for (int i = 0; i < size; ++i) {
+            cin >> array[i];
+        }
+    } else {
+        int minimum = readInt("Input minimal value: ", -1000000, 1000000);
+        int maximum = readInt("Input maximum value: ", minimum, 1000000);
+        array = createRandomArray(size, minimum, maximum, generator);
     }
 
-    cout << "original array: ";
+    cout << "Original array: ";
     printArray(array);
 
+    auto start = chrono::steady_clock::now();
     heapSort(array);
+    auto finish = chrono::steady_clock::now();
+    double milliseconds = chrono::duration<double, std::milli>(finish - start).count();
 
-    cout << "sorted array: ";
+    cout << "Sorted array: ";
     printArray(array);
+    cout << "Sortedness test: "
+         << (isSorted(array) ? "array is sorted." : "error found.")
+         << '\n';
+    cout << "sorting time: " << milliseconds << " ms\n";
 
     return 0;
 }
